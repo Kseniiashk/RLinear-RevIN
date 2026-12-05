@@ -120,3 +120,14 @@ def test_fusion(device):
         assert n == m
         if p.grad is not None:
             torch.testing.assert_close(p.grad, q.grad.cpu(), atol=2e-5, rtol=3e-4)
+
+
+def test_transformer_identity():
+    import pandas as pd
+    import numpy as np
+    from prepare import ROOT
+
+    hourly = pd.read_csv(ROOT / "data/ETTh1.csv", index_col=0)
+    minute = pd.read_csv(ROOT / "data/ETTm1.csv", index_col=0).iloc[::4]
+    assert minute.index.equals(hourly.index)
+    np.testing.assert_allclose(minute.values, hourly.values, rtol=1e-5, atol=1e-8)
