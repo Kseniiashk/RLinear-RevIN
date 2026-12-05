@@ -1,12 +1,16 @@
-from .base import upstream
-from .rlinear import RLinear
+from .base import Forecaster, upstream
 
 
-class RMLP(RLinear):
+class RMLP(Forecaster):
     def build(self, cfg):
         cfg.rev = self.native
         return upstream("RTSF", "RMLP")(cfg)
 
     def forecast(self, x, calendar):
-        # Upstream adds its residual in-place. Preserve overlapping window views.
-        return super().forecast(x.clone(), calendar)
+        # The original x += temporal(x) can invalidate tensors saved by MPS autograd.
+        m = self.net
+        if self.native:
+            x = m.rev(x, "norm")
+        z = x.transpose(1, 2)
+        pred = m.projection(z + m.temporal(z)).transpose(1, 2)
+        return m.rev(pred, "denorm") if self.native else pred
