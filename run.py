@@ -1,4 +1,8 @@
 import argparse
+import hashlib
+import fcntl
+from models import MODELS
+from engine import save_json
 import json
 import sys
 import traceback
@@ -19,6 +23,12 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "runs")
     args = parser.parse_args()
     prepare()
+    fused = args.device == "mps"
+    if fused:
+        from metal import MetalTimesNet
+
+        MODELS["TimesNet"] = MetalTimesNet
+    metal_hash = hashlib.sha256((ROOT / "metal.py").read_bytes()).hexdigest()
     torch.set_num_threads(args.threads)
     code = fingerprint()
     chosen = [
@@ -32,11 +42,18 @@ def main():
     for job in chosen:
         name = key(job)
         folder = args.out / ("smoke" if args.smoke else "full") / name
+        folder.mkdir(parents=True, exist_ok=True)
+        lock = (folder / "run.lock").open("a")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        backend = metal_hash if fused and job["model"] == "TimesNet" else None
         path = folder / "metrics.json"
         if path.exists():
             old = json.loads(path.read_text())
             if (
-                old["config"] != job
+                old.get("metal_sha256") != backend
+                or old["config"] != job
+                or old["threads"] != args.threads
+                or old["torch"] != str(torch.__version__)
                 or old["code"] != code
                 or old["smoke"] != args.smoke
                 or old["device"] != args.device
@@ -47,6 +64,9 @@ def main():
             raise RuntimeError("Experiment source changed during execution")
         try:
             row = train(job, args.device, folder, args.smoke)
+            if backend:
+                row["metal_sha256"] = backend
+                save_json(path, row)
             print("DONE", name, row["full"], flush=True)
         except Exception:
             failures.append(name)
