@@ -1,3 +1,7 @@
+import os
+
+# torch 2.5.1 needs CPU unfold_backward for learnable RevIN before patches.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 import argparse
 import hashlib
 import fcntl
