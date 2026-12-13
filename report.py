@@ -1,6 +1,7 @@
 """Only complete triplets contribute to estimates. Never pool native and controlled runs."""
 
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ from engine import fingerprint, save_json
 from prepare import ROOT, HASH
 
 SNAPSHOT = ROOT / "results" / "study.json"
-RUNS = ROOT / "runs"
+RUNS = Path(os.environ.get("D3_REPORT_ROOT", ROOT / "runs"))
 GROUP = ["model", "dataset", "horizon", "length", "mode"]
 
 
