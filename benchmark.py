@@ -2,15 +2,23 @@
 
 import argparse
 import time
+
 import torch
+
+from metal import MetalTimesNet
 from design import jobs
-from models import MODELS
 from ett import windows
+from models import MODELS
 
 
 def benchmark(job, device):
     torch.manual_seed(job["seed"])
-    net = MODELS[job["model"]](job).to(device)
+    cls = (
+        MetalTimesNet
+        if device == "mps" and job["model"] == "TimesNet"
+        else MODELS[job["model"]]
+    )
+    net = cls(job).to(device)
     opt = torch.optim.Adam(net.parameters(), lr=job["lr"])
     data = windows(job["dataset"], job["length"], job["horizon"], "train")
     x, y, t = [v[: job["batch"]].contiguous().to(device) for v in data]
@@ -38,6 +46,10 @@ def benchmark(job, device):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--dataset", choices=["ETTh1", "ETTm1"], default="ETTh1")
+    parser.add_argument(
+        "--models", nargs="+", choices=list(MODELS), default=list(MODELS)
+    )
     args = parser.parse_args()
     torch.set_num_threads(4)
     for job in jobs():
@@ -45,6 +57,7 @@ if __name__ == "__main__":
             job["mode"] == "paper"
             and job["seed"] == 1024
             and job["horizon"] == 96
-            and job["dataset"] == "ETTh1"
+            and job["dataset"] == args.dataset
+            and job["model"] in args.models
         ):
             benchmark(job, args.device)
