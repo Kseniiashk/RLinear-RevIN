@@ -1,0 +1,22 @@
+{
+  "RTSF": {
+    "repo": "plumprc/RTSF",
+    "commit": "0fec00104f754f4fbf795b9b4da5fa2459b32e76",
+    "sha256": "8fcedc4849bd7aba7285a0969e11c90731437ce3b19d4052dceb8f77afecfd8e"
+  },
+  "PatchTST": {
+    "repo": "yuqinie98/PatchTST",
+    "commit": "204c21efe0b39603ad6e2ca640ef5896646ab1a9",
+    "sha256": "4439ec746d5e874dd3d43aa259f1ab376a2c86cf976120226078222aa33317b1"
+  },
+  "TSLib": {
+    "repo": "thuml/Time-Series-Library",
+    "commit": "4e938a1767106324dd753b2a44832bf870a0252e",
+    "sha256": "9e081377ab359cc31145a7e91d0d00018c2c3f1be7495dc6c50f393d9703de91"
+  },
+  "Linear": {
+    "repo": "cure-lab/LTSF-Linear",
+    "commit": "0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6",
+    "sha256": "b863c56abf22c5365c4af95519c85500b61409af3d4652784b2ed3683d63222a"
+  }
+}
