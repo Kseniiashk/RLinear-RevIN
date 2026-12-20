@@ -62,6 +62,16 @@ def evaluate(net, data, batch, device, shift=0):
 
 def train(job, device, folder, smoke=False):
     started = perf_counter()
+    code = fingerprint()
+    backend = (
+        hashlib.sha256((ROOT / "metal.py").read_bytes()).hexdigest()
+        if device == "mps" and job["model"] == "TimesNet"
+        else None
+    )
+    folder.mkdir(parents=True, exist_ok=True)
+    checkpoint = folder / "resume.pt"
+    previous_seconds = 0.0
+    accelerator = getattr(torch, device) if device != "cpu" else None
     seed = job["seed"]
     random.seed(seed)
     np.random.seed(seed)
@@ -89,7 +99,33 @@ def train(job, device, folder, smoke=False):
         )
     best = float("inf")
     history = []
-    for epoch in range(1, (1 if smoke else job["epochs"]) + 1):
+    identity = (
+        code,
+        backend,
+        device,
+        str(torch.__version__),
+        torch.get_num_threads(),
+        job,
+        smoke,
+    )
+    if checkpoint.exists():
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        if state["identity"] != identity:
+            raise RuntimeError(f"Incompatible checkpoint {checkpoint}")
+        net.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        if scheduler:
+            scheduler.load_state_dict(state["scheduler"])
+        history = state["history"]
+        best, best_epoch, weights = state["best"]
+        previous_seconds = state["seconds"]
+        torch.set_rng_state(state["cpu_rng"])
+        if accelerator:
+            accelerator.set_rng_state(state["rng"])
+        del state
+    for epoch in range(len(history) + 1, (1 if smoke else job["epochs"]) + 1):
+        if history and len(history) - best_epoch >= job["patience"]:
+            break
         tic = perf_counter()
         if scheduler is None:
             base, delay = {"flat": (1, 0), "type1": (0.5, 2), "type3": (0.9, 4)}[
@@ -128,6 +164,23 @@ def train(job, device, folder, smoke=False):
             best = val
             best_epoch = epoch
             weights = deepcopy(net.state_dict())
+        if not smoke and job["model"] in ("TimesNet", "PatchTST"):
+            tmp = folder / "resume.tmp"
+            torch.save(
+                dict(
+                    identity=identity,
+                    model=net.state_dict(),
+                    optimizer=optimizer.state_dict(),
+                    scheduler=scheduler.state_dict() if scheduler else None,
+                    history=history,
+                    best=(best, best_epoch, weights),
+                    cpu_rng=torch.get_rng_state(),
+                    rng=accelerator.get_rng_state() if accelerator else None,
+                    seconds=previous_seconds + perf_counter() - started,
+                ),
+                tmp,
+            )
+            tmp.replace(checkpoint)
         if epoch - best_epoch >= job["patience"]:
             break
     net.load_state_dict(weights)
@@ -141,7 +194,8 @@ def train(job, device, folder, smoke=False):
         platform=platform.platform(),
         threads=torch.get_num_threads(),
         data_sha256=HASH[job["dataset"]],
-        code=fingerprint(),
+        code=code,
+        metal_sha256=backend,
         best_epoch=best_epoch,
         validation_mse=best,
         epochs=history,
@@ -160,8 +214,9 @@ def train(job, device, folder, smoke=False):
         and job["length"] == 336
     ):
         result["shifted"] = metrics(evaluate(net, test, batch, device, 2))
-    result["seconds"] = perf_counter() - started
+    result["seconds"] = previous_seconds + perf_counter() - started
     folder.mkdir(parents=True, exist_ok=True)
     torch.save({k: v.cpu() for k, v in weights.items()}, folder / "best.pt")
     save_json(folder / "metrics.json", result)
+    checkpoint.unlink(missing_ok=True)
     return result

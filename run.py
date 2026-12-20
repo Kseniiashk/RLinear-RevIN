@@ -2,7 +2,6 @@ import argparse
 import hashlib
 import fcntl
 from models import MODELS
-from engine import save_json
 import json
 import sys
 import traceback
@@ -38,6 +37,16 @@ def main():
     ]
     if not chosen:
         parser.error("No matching jobs")
+    # Complete the primary paired comparison before the long Table 2 fits.
+    chosen.sort(
+        key=lambda j: (
+            j["dataset"] != "ETTh1",
+            j["mode"] == "paper",
+            j["length"] == 96,
+            j["horizon"],
+            j["seed"],
+        )
+    )
     failures = []
     for job in chosen:
         name = key(job)
@@ -64,9 +73,6 @@ def main():
             raise RuntimeError("Experiment source changed during execution")
         try:
             row = train(job, args.device, folder, args.smoke)
-            if backend:
-                row["metal_sha256"] = backend
-                save_json(path, row)
             print("DONE", name, row["full"], flush=True)
         except Exception:
             failures.append(name)
