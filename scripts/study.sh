@@ -28,5 +28,5 @@ if [ "$device" = mps ]; then
 else
     run_group all --device "$device" || echo "Check training log"
 fi
+bash scripts/refresh.sh
 python report.py --strict
-python -m jupyter nbconvert --to notebook --execute study.ipynb --output runs/study.ipynb
