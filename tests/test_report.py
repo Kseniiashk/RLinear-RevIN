@@ -24,7 +24,10 @@ def fake(j, mse=0.4):
         shifted=stats,
         truncated=dict(stats, n=count - count % j["batch"]),
         validation_mse=0.2,
-        epochs=[dict(epoch=i + 1, val=0.2) for i in range(j["patience"] + 1)],
+        epochs=[
+            dict(epoch=i + 1, val=0.2)
+            for i in range(min(j["epochs"], j["patience"] + 1))
+        ],
         best_epoch=1,
     )
 
@@ -64,3 +67,32 @@ def test_both_metrics_required():
     assert comparison(s).match.sum() == 0
     s["mae"] = 0.391
     assert comparison(s).match.sum() == 1
+
+
+def test_published_results_use_all_planned_seeds():
+    from report import collect
+
+    rows = collect(root=None)
+    raw, summary = frames(rows)
+    assert len(raw) == 105 and len(summary) == 35
+    assert raw.groupby("model").size().eq(21).all()
+    assert comparison(summary).match.count() == 20
+    assert effects(summary).revin_pct.count() == 5
+
+
+def test_device_change_between_conditions_is_rejected():
+    rows = [fake(j) for j in jobs() if j["model"] == "RLinear"]
+    for row in rows:
+        if row["config"]["mode"] == "off":
+            row["device"] = "cuda"
+    with pytest.raises(ValueError, match="controlled comparison"):
+        frames(rows)
+
+
+@pytest.mark.parametrize("bad", [{"epoch": 2}, {"val": float("nan")}])
+def test_bad_epoch_history(bad):
+    j = next(jobs())
+    row = fake(j)
+    row["epochs"][0].update(bad)
+    with pytest.raises(ValueError, match="history"):
+        validate(row, j, "test")

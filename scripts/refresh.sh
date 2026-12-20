@@ -4,5 +4,5 @@ set -eu
 cd "$(dirname "$0")/.."
 python report.py "$@"
 python tracking.py
-python -m jupyter nbconvert --to notebook --execute study.ipynb --output runs/study.ipynb --ExecutePreprocessor.timeout=240
+D3_REPORT_ROOT="$PWD/runs" python -m jupyter nbconvert --to notebook --execute study.ipynb --output runs/study.ipynb --ExecutePreprocessor.timeout=240
 python -m jupyter nbconvert --to html runs/study.ipynb --output study.html --no-input
