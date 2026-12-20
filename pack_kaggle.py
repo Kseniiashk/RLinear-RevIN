@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+
 import nbformat as nb
 from cloud import base_rows
 from engine import fingerprint
@@ -114,7 +116,7 @@ print("Output", out, out.stat().st_size, "bytes")""")
     file = folder / "D3-Kaggle.ipynb"
     nb.write(doc, file)
     metadata = {
-        "id": "shumilovroman/ett-d3-revin-dec2026",
+        "id": os.environ.get("KAGGLE_REF") or "YOUR_USERNAME/ett-d3-revin-dec2026",
         "title": "ETT D3 RevIN Dec2026",
         "code_file": file.name,
         "language": "python",
