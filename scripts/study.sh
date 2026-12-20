@@ -2,7 +2,14 @@
 # Run from a Python 3.11 environment. The two large ETTm1 jobs share the GPU in sequence.
 set -eu
 cd "$(dirname "$0")/.."
-mkdir -p .work
+case "$*" in
+    "") series=schools ;;
+    --published-seeds) series=reproduction ;;
+    *) echo "Usage: bash scripts/study.sh [--published-seeds]" >&2; exit 2 ;;
+esac
+export D3_REPORT_ROOT="$PWD/runs/$series"
+mkdir -p "$D3_REPORT_ROOT"
+
 python prepare.py
 python -m pytest -q
 device="${DEVICE:-$(python -c 'import torch; print("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")')}"
@@ -10,7 +17,12 @@ run_group() {
     local group=$1
     shift
     echo "$group started $(date)"
-    python -u run.py "$@" >>".work/$group.log" 2>&1 || { echo "See .work/$group.log"; return 1; }
+    local log="$D3_REPORT_ROOT/$group.log"
+    if [ "$series" = reproduction ]; then set -- --published-seeds "$@"; fi
+    python -u run.py --out "$D3_REPORT_ROOT" "$@" >>"$log" 2>&1 || {
+        echo "See $log" >&2
+        return 1
+    }
     echo "$group finished $(date)"
 }
 if [ "$device" = mps ]; then
@@ -28,5 +40,9 @@ if [ "$device" = mps ]; then
 else
     run_group all --device "$device" || echo "Check training log"
 fi
-bash scripts/refresh.sh
 python report.py --strict
+python tracking.py --experiment "ETT-D3-$series"
+python -m jupyter nbconvert --to notebook --execute study.ipynb \
+    --output-dir "$D3_REPORT_ROOT" --output study.ipynb --ExecutePreprocessor.timeout=240
+python -m jupyter nbconvert --to html "$D3_REPORT_ROOT/study.ipynb" \
+    --output-dir "$D3_REPORT_ROOT" --output study.html --no-input

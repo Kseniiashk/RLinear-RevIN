@@ -4,8 +4,8 @@ set -euo pipefail
 case "${1:-}" in
   original) model=Linear; extra=() ;;
   rlinear) model=RLinear; extra=(--num_workers 0) ;;
-  controlled) ;;
-  *) printf 'Usage: %s original|rlinear|controlled\n' "$0" >&2; exit 2 ;;
+  controlled|controlled-published) ;;
+  *) printf 'Usage: %s original|rlinear|controlled|controlled-published\n' "$0" >&2; exit 2 ;;
 esac
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -61,9 +61,12 @@ ln -s "$dataset" "$run_dir/dataset/ETTh1.csv"
 cd "$run_dir"
 export MPLBACKEND=Agg MPLCONFIGDIR="$run_dir/matplotlib" OMP_NUM_THREADS=2
 
-if [[ "$1" == controlled ]]; then
+if [[ "$1" == controlled || "$1" == controlled-published ]]; then
   command=("$python_bin" -u "$project_dir/scripts/check_rlinear.py"
     --rtsf "$run_dir/RTSF-$rtsf_commit" --dataset "$dataset" --output "$run_dir/results.json")
+  if [[ "$1" == controlled-published ]]; then
+    command+=(--published-seeds)
+  fi
 else
   gpu="${D3_GPU:-3}"
   command=("$python_bin" -u "$run_dir/RTSF-$rtsf_commit/run.py"

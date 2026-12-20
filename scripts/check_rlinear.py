@@ -16,7 +16,7 @@ from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, Dataset
 
 
-SEEDS = (1024, 1025, 1026)
+SEEDS = tuple(json.loads((Path(__file__).resolve().parents[1] / "config.json").read_text())["seeds"])
 HORIZON = 96
 BATCH_SIZE = 128
 MAX_HISTORY = 336
@@ -107,7 +107,7 @@ def run_condition(model_class, data, seed, history, revin):
     return result
 
 
-def summarize(runs):
+def summarize(runs, seeds):
     conditions = {}
     for name, (history, revin) in CONDITIONS.items():
         rows = [row for row in runs if (row["history"], row["revin"]) == (history, revin)]
@@ -132,7 +132,7 @@ def summarize(runs):
         "conditions": conditions,
         "rlinear_revin_mse_reduction_pct": 100 * (1 - long_on / long_off),
         "rlinear_long_history_mse_reduction_pct": 100 * (1 - long_on / short_on),
-        "drop_last_signed_mse_change_pct_by_seed": dict(zip(SEEDS, drop_changes)),
+        "drop_last_signed_mse_change_pct_by_seed": dict(zip(seeds, drop_changes)),
         "drop_last_median_abs_mse_change_pct": median(map(abs, drop_changes)),
         "shift_mse_change_pct": {
             "revin_on": 100 * (conditions["long_revin"]["shifted_test"]["mse"]["mean"] / long_on - 1),
@@ -148,7 +148,9 @@ def main():
     parser.add_argument("--rtsf", type=Path, required=True)
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--published-seeds", action="store_true")
     args = parser.parse_args()
+    seeds = (1024, 1025, 1026) if args.published_seeds else SEEDS
     sys.path.insert(0, str(args.rtsf))
     from models.RLinear import Model
 
@@ -160,20 +162,20 @@ def main():
     scaler = StandardScaler().fit(values[:TRAIN_END])
     data = torch.tensor(scaler.transform(values), dtype=torch.float32)
     runs = []
-    for seed in SEEDS:
+    for seed in seeds:
         for history, revin in CONDITIONS.values():
             row = run_condition(Model, data, seed, history, revin)
             print(json.dumps(row), flush=True)
             runs.append(row)
     report = {
-        "dataset": "ETTh1", "horizon": HORIZON, "seeds": SEEDS, "device": "cpu",
+        "dataset": "ETTh1", "horizon": HORIZON, "seeds": seeds, "device": "cpu",
         "platform": platform.platform(), "pytorch": torch.__version__,
         "test_origins": {
             "indexing": "zero-based index of the first target in the CSV data rows",
             "full": [VALIDATION_END, TEST_END - HORIZON],
             "truncated": [VALIDATION_END, VALIDATION_END + runs[0]["truncated_test"]["windows"] - 1],
         },
-        "runs": runs, "summary": summarize(runs),
+        "runs": runs, "summary": summarize(runs, seeds),
     }
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(f"Results: {args.output}")

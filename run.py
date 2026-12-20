@@ -11,9 +11,20 @@ import sys
 import traceback
 from pathlib import Path
 import torch
-from design import jobs, key
+from design import PUBLISHED_SEEDS, SEED, SEEDS, jobs, key
 from engine import fingerprint, train
 from prepare import ROOT, prepare
+
+
+def select_jobs(args):
+    seeds = PUBLISHED_SEEDS if args.published_seeds else SEEDS
+    if args.smoke:
+        seeds = (seeds[0] if args.published_seeds else SEED,)
+    return [
+        j
+        for j in jobs(seeds)
+        if (not args.models or j["model"] in args.models) and args.match in key(j)
+    ]
 
 
 def main():
@@ -23,8 +34,17 @@ def main():
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--match", default="")
-    parser.add_argument("--out", type=Path, default=ROOT / "runs")
+    parser.add_argument(
+        "--published-seeds", action="store_true", help="Repeat the original three seeds"
+    )
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    chosen = select_jobs(args)
+    if not chosen:
+        parser.error("No matching jobs")
+    if args.out is None:
+        folder = "reproduction" if args.published_seeds else "schools"
+        args.out = ROOT / "runs" / folder
     prepare()
     fused = args.device == "mps"
     if fused:
@@ -34,13 +54,6 @@ def main():
     metal_hash = hashlib.sha256((ROOT / "metal.py").read_bytes()).hexdigest()
     torch.set_num_threads(args.threads)
     code = fingerprint()
-    chosen = [
-        j
-        for j in jobs()
-        if (not args.models or j["model"] in args.models) and args.match in key(j)
-    ]
-    if not chosen:
-        parser.error("No matching jobs")
     # Complete the primary paired comparison before the long Table 2 fits.
     chosen.sort(
         key=lambda j: (

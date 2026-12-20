@@ -1,7 +1,7 @@
 from copy import deepcopy
 import pytest
 import torch
-from design import jobs, key
+from design import SEED, jobs, key
 from engine import evaluate, metrics
 from ett import series, windows
 from metal import MetalTimesNet
@@ -48,6 +48,7 @@ def test_splits(name, h):
 
 
 def test_revin():
+    torch.manual_seed(SEED)
     x = torch.randn(3, 96, 7)
     x[:, :, 0] = 2
     norm = RevIN()
@@ -59,7 +60,7 @@ def test_revin():
 @pytest.mark.parametrize("name", MODELS)
 @pytest.mark.parametrize("mode", ["paper", "on", "off"])
 def test_adapter(name, mode):
-    torch.manual_seed(41)
+    torch.manual_seed(SEED)
     j = config(name, mode)
     net = MODELS[name](j)
     x, y, t = [v[:2].clone() for v in windows("ETTh1", 336, 96, "train")]
@@ -90,6 +91,7 @@ def test_adapter(name, mode):
 
 
 def test_metrics():
+    torch.manual_seed(SEED)
     data = tuple(v[:9] for v in windows("ETTh1", 336, 96, "test"))
     net = MODELS["RLinear"](config("RLinear", "on"))
     errors = evaluate(net, data, 4, "cpu")
@@ -104,7 +106,7 @@ def test_metrics():
     "device", ["cpu"] + (["mps"] if torch.backends.mps.is_available() else [])
 )
 def test_fusion(device):
-    torch.manual_seed(32)
+    torch.manual_seed(SEED)
     j = config("TimesNet", "on")
     a = MODELS["TimesNet"](j).eval()
     b = MetalTimesNet(j).eval().to(device)

@@ -1,9 +1,6 @@
 {
-  "seeds": [
-    1024,
-    1025,
-    1026
-  ],
+  "seed": 179,
+  "seeds": [57, 179, 239],
   "control": {
     "epochs": 20,
     "patience": 5,
