@@ -1,0 +1,144 @@
+{
+  "seeds": [
+    1024,
+    1025,
+    1026
+  ],
+  "control": {
+    "epochs": 20,
+    "patience": 5,
+    "schedule": "flat",
+    "drop_train": false,
+    "drop_test": false
+  },
+  "models": {
+    "RLinear": {
+      "lr": 0.005,
+      "batch": 128,
+      "epochs": 15,
+      "patience": 10,
+      "drop_train": true,
+      "drop_test": true,
+      "schedule": "type1",
+      "params": {
+        "drop": 0.1
+      },
+      "overrides": {}
+    },
+    "RMLP": {
+      "lr": 0.005,
+      "batch": 128,
+      "epochs": 15,
+      "patience": 10,
+      "drop_train": true,
+      "drop_test": true,
+      "schedule": "type1",
+      "params": {
+        "d_model": 512
+      },
+      "overrides": {}
+    },
+    "DLinear": {
+      "lr": 0.005,
+      "batch": 32,
+      "epochs": 10,
+      "patience": 3,
+      "drop_train": true,
+      "drop_test": false,
+      "schedule": "type1",
+      "params": {},
+      "overrides": {
+        "ETTm1": {
+          "batch": 8,
+          "lr": 0.0001
+        }
+      }
+    },
+    "PatchTST": {
+      "lr": 0.0001,
+      "batch": 128,
+      "epochs": 100,
+      "patience": 100,
+      "drop_train": true,
+      "drop_test": true,
+      "schedule": "type3",
+      "params": {
+        "e_layers": 3,
+        "n_heads": 4,
+        "d_model": 16,
+        "d_ff": 128,
+        "dropout": 0.3,
+        "fc_dropout": 0.3,
+        "head_dropout": 0,
+        "patch_len": 16,
+        "stride": 8,
+        "padding_patch": "end",
+        "affine": false,
+        "subtract_last": false,
+        "decomposition": false,
+        "kernel_size": 25
+      },
+      "overrides": {
+        "ETTm1": {
+          "schedule": "onecycle",
+          "patience": 20,
+          "params": {
+            "e_layers": 3,
+            "n_heads": 16,
+            "d_model": 128,
+            "d_ff": 256,
+            "dropout": 0.2,
+            "fc_dropout": 0.2,
+            "head_dropout": 0,
+            "patch_len": 16,
+            "stride": 8,
+            "padding_patch": "end",
+            "affine": false,
+            "subtract_last": false,
+            "decomposition": false,
+            "kernel_size": 25
+          }
+        }
+      }
+    },
+    "TimesNet": {
+      "lr": 0.0001,
+      "batch": 32,
+      "epochs": 10,
+      "patience": 3,
+      "drop_train": false,
+      "drop_test": false,
+      "schedule": "type1",
+      "params": {
+        "task_name": "long_term_forecast",
+        "label_len": 48,
+        "c_out": 7,
+        "d_model": 16,
+        "d_ff": 32,
+        "e_layers": 2,
+        "top_k": 5,
+        "num_kernels": 6,
+        "dropout": 0.1,
+        "embed": "timeF",
+        "freq": "h"
+      },
+      "overrides": {
+        "ETTm1-96": {
+          "params": {
+            "task_name": "long_term_forecast",
+            "label_len": 48,
+            "c_out": 7,
+            "d_model": 64,
+            "d_ff": 64,
+            "e_layers": 2,
+            "top_k": 5,
+            "num_kernels": 6,
+            "dropout": 0.1,
+            "embed": "timeF",
+            "freq": "h"
+          }
+        }
+      }
+    }
+  }
+}
