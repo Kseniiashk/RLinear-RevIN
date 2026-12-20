@@ -23,7 +23,11 @@ def build():
 
 Запустите все ячейки с интернетом и GPU. Для продолжения можно подключить собственный предыдущий вывод с файлом d3-export.zip. Проверяйте происхождение файла перед подключением. Все веса, логи и таблицы текущей серии сохраняются в /kaggle/working/d3-export.zip.""")
     code("""from pathlib import Path
-import os, sys, subprocess
+import os, sys, subprocess, shutil
+if shutil.which("nvidia-smi"):
+    subprocess.run(["nvidia-smi", "-L"])
+else:
+    print("No NVIDIA runtime detected")
 from tempfile import mkdtemp
 
 work = Path("/kaggle/working")
@@ -89,11 +93,17 @@ print("Output", out, out.stat().st_size, "bytes")""")
     doc = nb.v4.new_notebook(
         cells=cells,
         metadata={
+            "kaggle": {
+                "accelerator": "gpu",
+                "isInternetEnabled": True,
+                "language": "python",
+                "sourceType": "notebook",
+            },
             "kernelspec": {
                 "name": "python3",
                 "language": "python",
                 "display_name": "Python 3",
-            }
+            },
         },
     )
     for i, cell in enumerate(doc.cells):
@@ -113,6 +123,7 @@ print("Output", out, out.stat().st_size, "bytes")""")
         "enable_gpu": True,
         "enable_internet": True,
         "enable_tpu": False,
+        "docker_image_pinning_type": "latest",
         "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [],
         "competition_sources": [],
