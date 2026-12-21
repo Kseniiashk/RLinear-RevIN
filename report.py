@@ -50,7 +50,13 @@ def validate(row, job, code):
             != hashlib.sha256((ROOT / "metal.py").read_bytes()).hexdigest()
         ):
             raise ValueError(f"{name}: backend mismatch")
-    best = min(row["epochs"], key=lambda e: e["val"])
+    history = row["epochs"]
+    if not 1 <= len(history) <= job["epochs"] or any(
+        entry["epoch"] != i or not np.isfinite(entry["val"]) or entry["val"] < 0
+        for i, entry in enumerate(history, start=1)
+    ):
+        raise ValueError(f"{name}: invalid validation history")
+    best = min(history, key=lambda e: e["val"])
     if best["epoch"] != row["best_epoch"] or best["val"] != row["validation_mse"]:
         raise ValueError(f"{name}: wrong checkpoint")
     epochs = len(row["epochs"])
@@ -65,7 +71,7 @@ def validate(row, job, code):
 def collect(root=RUNS, fallback=True):
     code = fingerprint()
     # Use one source at a time. Never fill gaps in a fresh run with archived values.
-    files = sorted((root / "full").glob("*/metrics.json"))
+    files = sorted((root / "full").glob("*/metrics.json")) if root is not None else []
     if files:
         rows = [json.loads(path.read_text()) for path in files]
     elif fallback and SNAPSHOT.exists():
@@ -118,6 +124,9 @@ def frames(rows):
             "device",
         ],
     )
+    paired = raw[raw["mode"] != "paper"]
+    if (paired.groupby(["model", "dataset", "horizon"]).device.nunique() > 1).any():
+        raise ValueError("Mixed devices within a controlled comparison")
     g = raw.groupby(GROUP)
     summary = g.agg(
         seeds=("seed", "size"),
@@ -239,7 +248,7 @@ def main():
     ]:
         table.to_csv(path / f"{label}.csv", index=False)
     print(f"{len(rows)}/105", *verdicts(c, e), sep="\n")
-    if args.strict and missing:
+    if (args.strict or args.snapshot) and missing:
         raise SystemExit(f"Missing {len(missing)} runs")
     if args.snapshot:
         save_json(SNAPSHOT, rows)
