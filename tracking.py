@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import time
 
 from design import key
 from report import collect, RUNS
@@ -59,11 +58,6 @@ def sync(experiment_name="ETT-D3"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--watch", action="store_true")
     parser.add_argument("--experiment", default="ETT-D3")
     args = parser.parse_args()
-    while True:
-        n = sync(args.experiment)
-        if not args.watch or n == 105:
-            break
-        time.sleep(120)
+    sync(args.experiment)
