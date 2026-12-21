@@ -1,0 +1,63 @@
+{
+  "seeds": [
+    1024,
+    1025,
+    1026
+  ],
+  "datasets": {
+    "ETTh1": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+    "ETTm1": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e"
+  },
+  "sources": {
+    "RTSF": [
+      "plumprc/RTSF",
+      "0fec00104f754f4fbf795b9b4da5fa2459b32e76"
+    ],
+    "TSL": [
+      "thuml/Time-Series-Library",
+      "4e938a1767106324dd753b2a44832bf870a0252e"
+    ]
+  },
+  "models": {
+    "RLinear": {
+      "lr": 0.005,
+      "drop": 0.1
+    },
+    "RMLP": {
+      "lr": 0.005,
+      "d_model": 512
+    },
+    "DLinear": {
+      "lr": 0.005,
+      "moving_avg": 25
+    },
+    "PatchTST": {
+      "lr": 0.001,
+      "d_model": 64,
+      "d_ff": 128,
+      "n_heads": 8,
+      "e_layers": 3,
+      "patch_len": 16,
+      "stride": 8
+    },
+    "TimesNet": {
+      "lr": 0.001,
+      "d_model": 16,
+      "d_ff": 32,
+      "e_layers": 2,
+      "top_k": 5,
+      "num_kernels": 6
+    }
+  },
+  "batch": 128,
+  "scaling": {
+    "epochs": 4,
+    "train_stride": 8,
+    "validation_stride": 4
+  },
+  "full": {
+    "epochs": 20,
+    "train_stride": 1,
+    "validation_stride": 1
+  }
+}
