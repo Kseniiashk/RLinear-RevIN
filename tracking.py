@@ -10,11 +10,11 @@ from report import collect, RUNS
 from prepare import ROOT
 
 
-def sync():
+def sync(experiment_name="ETT-D3"):
     import mlflow
 
     mlflow.set_tracking_uri((ROOT / "mlruns").as_uri())
-    experiment = mlflow.set_experiment("ETT-D3")
+    experiment = mlflow.set_experiment(experiment_name)
     client = mlflow.MlflowClient()
     existing = {
         r.data.tags.get("digest")
@@ -60,9 +60,10 @@ def sync():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--experiment", default="ETT-D3")
     args = parser.parse_args()
     while True:
-        n = sync()
+        n = sync(args.experiment)
         if not args.watch or n == 105:
             break
         time.sleep(120)
