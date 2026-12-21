@@ -5,7 +5,7 @@ scikit-learn==1.5.2
 matplotlib==3.9.2
 einops==0.8.0
 mlflow-skinny==2.22.1
-nbconvert
-ipykernel
-pytest
-jupyterlab
+nbconvert==7.18.0
+ipykernel==7.4.0
+pytest==9.2.0
+jupyterlab==4.7.0
