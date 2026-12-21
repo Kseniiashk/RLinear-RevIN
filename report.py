@@ -8,12 +8,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from design import CONFIG, jobs, key
-from engine import fingerprint, save_json
+from design import CONFIG, PUBLISHED_SEEDS, SEEDS, jobs, key
+from engine import fingerprint
 from prepare import ROOT, HASH
 
 SNAPSHOT = ROOT / "results" / "study.json"
-RUNS = Path(os.environ.get("D3_REPORT_ROOT", ROOT / "runs"))
+RUNS = Path(os.environ.get("D3_REPORT_ROOT", ROOT / "runs" / "schools"))
+# Training source recorded before the seed defaults changed (commit ac5d0e3).
+PUBLISHED_CODE = "aad95a128116d335c4d3f3ecd01a0e85824c47d8e2baf51aff1c2667e5ae4fdb"
 GROUP = ["model", "dataset", "horizon", "length", "mode"]
 
 
@@ -68,8 +70,18 @@ def validate(row, job, code):
                 raise ValueError(f"{name}: invalid metric")
 
 
+def series_seeds(rows):
+    observed = {r["config"]["seed"] for r in rows}
+    if observed.issubset(SEEDS):
+        return SEEDS
+    if observed.issubset(PUBLISHED_SEEDS):
+        return PUBLISHED_SEEDS
+    raise ValueError(
+        "Mixed or unknown seeds. Keep each series in a separate directory."
+    )
+
+
 def collect(root=RUNS, fallback=True):
-    code = fingerprint()
     # Use one source at a time. Never fill gaps in a fresh run with archived values.
     files = sorted((root / "full").glob("*/metrics.json")) if root is not None else []
     if files:
@@ -78,7 +90,15 @@ def collect(root=RUNS, fallback=True):
         rows = json.loads(SNAPSHOT.read_text())
     else:
         rows = []
-    expected = {key(j): j for j in jobs()}
+    if not rows:
+        return []
+    seeds = series_seeds(rows)
+    code = fingerprint()
+    if not files or any(row["code"] == PUBLISHED_CODE for row in rows):
+        if seeds != PUBLISHED_SEEDS:
+            raise ValueError("Published metrics require the original seeds")
+        code = PUBLISHED_CODE
+    expected = {key(j): j for j in jobs(seeds)}
     seen = set()
     for row in rows:
         name = key(row["config"])
@@ -227,9 +247,11 @@ def verdicts(c, e):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--strict", action="store_true")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--snapshot", action="store_true")
-    mode.add_argument("--published", action="store_true", help="Recompute tables from results/study.json")
+    parser.add_argument(
+        "--published",
+        action="store_true",
+        help="Recompute tables from results/study.json",
+    )
     parser.add_argument("--root", type=Path)
     args = parser.parse_args()
     if args.published and args.root is not None:
@@ -240,7 +262,9 @@ def main():
         raise SystemExit("No completed full runs")
     raw, s = frames(rows)
     c, e = comparison(s), effects(s)
-    missing = sorted(set(map(key, jobs())) - {key(r["config"]) for r in rows})
+    missing = sorted(
+        set(map(key, jobs(series_seeds(rows)))) - {key(r["config"]) for r in rows}
+    )
     if args.published and missing:
         raise SystemExit(f"Published series is missing {len(missing)} runs")
     path = SNAPSHOT.parent / "tables" if args.published else root / "report"
@@ -256,10 +280,8 @@ def main():
     ]:
         table.to_csv(path / f"{label}.csv", index=False)
     print(f"{len(rows)}/105", *verdicts(c, e), sep="\n")
-    if (args.strict or args.snapshot) and missing:
+    if args.strict and missing:
         raise SystemExit(f"Missing {len(missing)} runs")
-    if args.snapshot:
-        save_json(SNAPSHOT, rows)
 
 
 if __name__ == "__main__":

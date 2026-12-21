@@ -112,3 +112,44 @@ def test_rebuild_published_tables(tmp_path, monkeypatch):
         path = tmp_path / "tables" / f"{stem}.csv"
         assert path.stat().st_size > 0
     assert copy.read_bytes() == saved.read_bytes()
+
+
+def test_select_seeds_without_training():
+    from argparse import Namespace
+    from run import select_jobs
+
+    args = Namespace(smoke=True, published_seeds=False, models=None, match="")
+    assert {j["seed"] for j in select_jobs(args)} == {179}
+    args.smoke = False
+    new = select_jobs(args)
+    assert len(new) == 105 and {j["seed"] for j in new} == {57, 179, 239}
+    args.published_seeds = True
+    old = select_jobs(args)
+    assert len(old) == 105 and {j["seed"] for j in old} == {1024, 1025, 1026}
+
+
+def test_seed_series_stay_separate(tmp_path):
+    import json
+    from report import collect
+
+    assert collect(tmp_path, fallback=False) == []
+    actual = collect(root=None)[0]
+    for name, row in [("old", actual), ("new", fake(next(jobs())))]:
+        path = tmp_path / "full" / name
+        path.mkdir(parents=True)
+        (path / "metrics.json").write_text(json.dumps(row))
+    with pytest.raises(ValueError, match="Mixed or unknown seeds"):
+        collect(tmp_path, fallback=False)
+
+
+def test_published_code_is_checked(tmp_path, monkeypatch):
+    import json
+    import report
+
+    row = report.collect(root=None)[0]
+    row["code"] = "unexpected"
+    path = tmp_path / "archived.json"
+    path.write_text(json.dumps([row]))
+    monkeypatch.setattr(report, "SNAPSHOT", path)
+    with pytest.raises(ValueError, match="incompatible input or source"):
+        report.collect(root=None)

@@ -4,11 +4,13 @@ import pytest
 import torch
 
 import engine
-from design import jobs
+from design import SEED, jobs
 
 
 def test_resume(tmp_path, monkeypatch):
-    cfg = next(j for j in jobs() if j["model"] == "PatchTST" and j["mode"] == "on")
+    cfg = next(
+        j for j in jobs((SEED,)) if j["model"] == "PatchTST" and j["mode"] == "on"
+    )
     cfg.update(epochs=3, batch=3)
     real = engine.windows
 

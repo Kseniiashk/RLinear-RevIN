@@ -4,14 +4,15 @@ import numpy as np
 import pandas as pd
 import torch
 
-from design import key
+from design import PUBLISHED_SEEDS, SEED, key
 from engine import evaluate, metrics
 from ett import windows
 from models import MODELS
-from report import RUNS, collect
-from prepare import ROOT
+from report import RUNS, collect, series_seeds
 
-NAME = "RLinear-ETTh1-96-336-on-1024"
+
+def example_seed(rows):
+    return PUBLISHED_SEEDS[0] if series_seeds(rows) == PUBLISHED_SEEDS else SEED
 
 
 def replay(row, root=RUNS):
@@ -49,9 +50,10 @@ def replay(row, root=RUNS):
 if __name__ == "__main__":
     torch.set_num_threads(4)
     rows = collect(fallback=False)
-    first = next((r for r in rows if key(r["config"]) == NAME), None)
+    name = f"RLinear-ETTh1-96-336-on-{example_seed(rows)}"
+    first = next((r for r in rows if key(r["config"]) == name), None)
     if first is None:
-        raise SystemExit(f"Run {NAME} first")
+        raise SystemExit(f"Run {name} first")
     frame = replay(first)
-    frame.to_csv(ROOT / "results" / "first-window.csv", index=False)
+    frame.to_csv(RUNS / "first-window.csv", index=False)
     print("Checkpoint matches full, truncated and shifted test metrics.", flush=True)

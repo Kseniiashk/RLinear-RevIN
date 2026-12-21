@@ -4,7 +4,14 @@ from prepare import ROOT
 CONFIG = json.loads((ROOT / "config.json").read_text())
 
 
-def jobs():
+SEED = CONFIG["seed"]
+SEEDS = tuple(CONFIG["seeds"])
+PUBLISHED_SEEDS = (1024, 1025, 1026)
+if len(set(SEEDS)) != 3 or len(SEEDS) != 3 or SEED not in SEEDS:
+    raise ValueError("Choose three different seeds including the single-run seed")
+
+
+def jobs(seeds=SEEDS):
     for model, spec in CONFIG["models"].items():
         for dataset, horizon, length, mode in [
             ("ETTh1", 96, 336, "paper"),
@@ -21,7 +28,7 @@ def jobs():
             cfg.update(overrides.get(f"{dataset}-{horizon}", {}))
             if mode != "paper":
                 cfg.update(CONFIG["control"])
-            for seed in CONFIG["seeds"]:
+            for seed in seeds:
                 yield dict(
                     cfg,
                     model=model,
