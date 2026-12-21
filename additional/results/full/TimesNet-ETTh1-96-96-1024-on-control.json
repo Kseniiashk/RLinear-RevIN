@@ -1,0 +1,63 @@
+{
+  "model": "TimesNet",
+  "dataset": "ETTh1",
+  "history": 96,
+  "horizon": 96,
+  "seed": 1024,
+  "mode": "on",
+  "kind": "control",
+  "profile": "full",
+  "fingerprint": "a629a4afcf75eeeb2f95d91e4f200b1f159a50407012ad057b6ee98d9782ffcb",
+  "device": "cuda",
+  "torch_version": "2.11.0+cu130",
+  "data_sha256": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+  "test": {
+    "mse": 0.4445169341949415,
+    "mae": 0.437319222921957,
+    "n": 2785
+  },
+  "truncated": {
+    "mse": 0.43816070237551774,
+    "mae": 0.43730779739451553,
+    "n": 2688
+  },
+  "trace": [
+    {
+      "train_mse": 0.4460557177145511,
+      "val_mse": 0.7942205269712306
+    },
+    {
+      "train_mse": 0.35470991846791633,
+      "val_mse": 0.8390898156931199
+    },
+    {
+      "train_mse": 0.3157857717615574,
+      "val_mse": 0.7818524133072935
+    },
+    {
+      "train_mse": 0.2811699977730235,
+      "val_mse": 0.8125469879680305
+    },
+    {
+      "train_mse": 0.25459052183579,
+      "val_mse": 0.853389877150474
+    },
+    {
+      "train_mse": 0.22590343332679833,
+      "val_mse": 0.8772321575821195
+    },
+    {
+      "train_mse": 0.19952326405279266,
+      "val_mse": 0.9200019959219911
+    },
+    {
+      "train_mse": 0.1780639603826593,
+      "val_mse": 0.9182830450992824
+    }
+  ],
+  "best_epoch": 3,
+  "train_n": 8209,
+  "val_n": 2785,
+  "parameters": 605493,
+  "seconds": 171.4882031670004
+}
