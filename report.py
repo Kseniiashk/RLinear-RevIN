@@ -227,18 +227,26 @@ def verdicts(c, e):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--strict", action="store_true")
-    parser.add_argument("--snapshot", action="store_true")
-    parser.add_argument("--root", type=Path, default=RUNS)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--snapshot", action="store_true")
+    mode.add_argument("--published", action="store_true", help="Recompute tables from results/study.json")
+    parser.add_argument("--root", type=Path)
     args = parser.parse_args()
-    rows = collect(args.root, False)
+    if args.published and args.root is not None:
+        parser.error("--published reads the snapshot only. Omit --root.")
+    root = args.root or RUNS
+    rows = collect(root=None) if args.published else collect(root, False)
     if not rows:
         raise SystemExit("No completed full runs")
     raw, s = frames(rows)
     c, e = comparison(s), effects(s)
     missing = sorted(set(map(key, jobs())) - {key(r["config"]) for r in rows})
-    path = args.root / "report"
+    if args.published and missing:
+        raise SystemExit(f"Published series is missing {len(missing)} runs")
+    path = SNAPSHOT.parent / "tables" if args.published else root / "report"
     path.mkdir(parents=True, exist_ok=True)
-    (path / "missing.txt").write_text("\n".join(missing))
+    if not args.published:
+        (path / "missing.txt").write_text("\n".join(missing))
     for label, table in [
         ("seeds", raw),
         ("summary", s),

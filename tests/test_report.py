@@ -96,3 +96,19 @@ def test_bad_epoch_history(bad):
     row["epochs"][0].update(bad)
     with pytest.raises(ValueError, match="history"):
         validate(row, j, "test")
+
+
+def test_rebuild_published_tables(tmp_path, monkeypatch):
+    import sys
+    import report
+
+    saved = report.SNAPSHOT
+    copy = tmp_path / saved.name
+    copy.write_bytes(saved.read_bytes())
+    monkeypatch.setattr(report, "SNAPSHOT", copy)
+    monkeypatch.setattr(sys, "argv", ["report.py", "--published", "--strict"])
+    report.main()
+    for stem in ["comparison", "summary", "seeds", "drop_last", "effects"]:
+        path = tmp_path / "tables" / f"{stem}.csv"
+        assert path.stat().st_size > 0
+    assert copy.read_bytes() == saved.read_bytes()
