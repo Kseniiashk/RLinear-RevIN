@@ -88,6 +88,8 @@ def train(job, device, folder, smoke=False):
     net = MODELS[job["model"]](job).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=job["lr"])
     steps = len(x) // batch if job["drop_train"] else (len(x) + batch - 1) // batch
+    # A resumed run can skip the entire loop after the last saved epoch.
+    train_n = min(len(x), steps * batch)
     scheduler = None
     if job["schedule"] == "onecycle":
         scheduler = torch.optim.lr_scheduler.OneCycleLR(
@@ -137,8 +139,7 @@ def train(job, device, folder, smoke=False):
             len(x), generator=torch.Generator().manual_seed(seed + epoch * 10000)
         )
         total = torch.zeros((), device=device)
-        seen = 0
-        for indices in order[: steps * batch].split(batch):
+        for indices in order[:train_n].split(batch):
             inputs = x[indices].to(device)
             targets = y[indices].to(device)
             optimizer.zero_grad(set_to_none=True)
@@ -149,11 +150,10 @@ def train(job, device, folder, smoke=False):
             if scheduler is not None:
                 scheduler.step()
             total += loss.detach() * len(indices)
-            seen += len(indices)
         val = metrics(evaluate(net, validation, batch, device))["mse"]
         entry = dict(
             epoch=epoch,
-            train=total.item() / seen,
+            train=total.item() / train_n,
             val=val,
             lr=optimizer.param_groups[0]["lr"],
             seconds=perf_counter() - tic,
@@ -200,7 +200,7 @@ def train(job, device, folder, smoke=False):
         validation_mse=best,
         epochs=history,
         smoke=smoke,
-        train_n=seen,
+        train_n=train_n,
         validation_n=len(validation[0]),
         full=metrics(errors),
     )
