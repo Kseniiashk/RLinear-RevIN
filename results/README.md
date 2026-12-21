@@ -1,6 +1,6 @@
 # Результаты экспериментов
 
-Итоговая серия от 21 декабря содержит [105 запусков](study.json). В таблицах собраны [результаты по сидам](tables/seeds.csv), [средние и разброс](tables/summary.csv), [сравнение со статьёй](tables/comparison.csv), [эффекты RevIN и длины истории](tables/effects.csv) и [влияние последнего батча](tables/drop_last.csv). Выводы и графики находятся в [ноутбуке](../study.ipynb).
+Итоговая серия содержит [105 запусков](study.json). В таблицах собраны [результаты по сидам](tables/seeds.csv), [средние и разброс](tables/summary.csv), [сравнение со статьёй](tables/comparison.csv), [эффекты RevIN и длины истории](tables/effects.csv) и [влияние последнего батча](tables/drop_last.csv). Выводы и графики находятся в [ноутбуке](../study.ipynb).
 
 ## Ноябрьский пилот RLinear на ETTh1
 
